@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String?
+  email      String   @unique
+  password   String
+  created_at DateTime @default(now())
+
+  @@map("users")
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  products Product[]
+
+  @@map("categories")
+}
+
+model Warehouse {
+  id                   Int        @id @default(autoincrement())
+  name                 String
+  location             String?
+  stock                Stock[]
+  receipts             Receipt[]
+  deliveries           Delivery[]
+  transfers_from       Transfer[] @relation("SourceWarehouse")
+  transfers_to         Transfer[] @relation("DestinationWarehouse")
+  adjustments          Adjustment[]
+
+  @@map("warehouses")
+}
+
+model Product {
+  id              Int      @id @default(autoincrement())
+  name            String
+  sku             String   @unique
+  category_id     Int?
+  unit_of_measure String   @default("unit")
+  reorder_level   Int      @default(0)
+  price           Float    @default(0)
+  rating          Float?
+  stockQuantity   Int      @default(0)
+  category        Category? @relation(fields: [category_id], references: [id])
+  stock           Stock[]
+  ledger          Ledger[]
+
+  @@map("products")
+}
+
+model Stock {
+  id           Int       @id @default(autoincrement())
+  product_id   Int?
+  warehouse_id Int?
+  quantity     Int       @default(0)
+  product      Product?  @relation(fields: [product_id], references: [id])
+  warehouse    Warehouse? @relation(fields: [warehouse_id], references: [id])
+
+  @@map("stock")
+}
+
+model Receipt {
+  id           Int       @id @default(autoincrement())
+  receipt_id   String?
+  vendor_name  String?
+  receipt_date DateTime?
+  warehouse_id Int?
+  status       String    @default("Draft")
+  warehouse    Warehouse? @relation(fields: [warehouse_id], references: [id])
+
+  @@map("receipts")
+}
+
+model Delivery {
+  id            Int       @id @default(autoincrement())
+  delivery_id   String?
+  customer_name String?
+  delivery_date DateTime?
+  warehouse_id  Int?
+  status        String    @default("Draft")
+  warehouse     Warehouse? @relation(fields: [warehouse_id], references: [id])
+
+  @@map("deliveries")
+}
+
+model Transfer {
+  id                       Int       @id @default(autoincrement())
+  transfer_id              String?
+  source_warehouse_id      Int?
+  destination_warehouse_id Int?
+  transfer_date            DateTime?
+  status                   String    @default("Draft")
+  source_warehouse         Warehouse? @relation("SourceWarehouse", fields: [source_warehouse_id], references: [id])
+  destination_warehouse    Warehouse? @relation("DestinationWarehouse", fields: [destination_warehouse_id], references: [id])
+
+  @@map("transfers")
+}
+
+model Adjustment {
+  id              Int       @id @default(autoincrement())
+  adjustment_id   String?
+  warehouse_id    Int?
+  adjustment_date DateTime?
+  reason          String?
+  status          String    @default("Draft")
+  warehouse       Warehouse? @relation(fields: [warehouse_id], references: [id])
+
+  @@map("adjustments")
+}
+
+model Ledger {
+  id              Int      @id @default(autoincrement())
+  product_id      Int?
+  warehouse_id    Int?
+  movement_type   String?
+  quantity_change Int?
+  reference_id    String?
+  created_at      DateTime @default(now())
+  product         Product? @relation(fields: [product_id], references: [id])
+
+  @@map("ledger")
+}
